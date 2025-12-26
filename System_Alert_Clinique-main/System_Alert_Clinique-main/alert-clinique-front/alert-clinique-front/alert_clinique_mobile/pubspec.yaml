@@ -57,6 +57,9 @@ dependencies:
   
   # Image Picker (for camera and gallery)
   image_picker: ^1.0.7
+  
+  # Camera (for direct webcam access on web)
+  camera: ^0.11.0
 
 dev_dependencies:
   flutter_test:

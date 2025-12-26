@@ -1,15 +1,59 @@
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
-import { Users, UserCheck, AlertTriangle, Activity, TrendingUp, Calendar } from 'lucide-react';
+import { Users, UserCheck, AlertTriangle, Activity, TrendingUp, Calendar, Loader2 } from 'lucide-react';
+
+interface DashboardStats {
+  totalPatients: number;
+  totalDoctors: number;
+  activeAlerts: number;
+  criticalAlerts: number;
+  totalAppointments: number;
+  monthlyGrowth: number;
+}
 
 export function AdminDashboard() {
-  const stats = {
-    totalPatients: 247,
-    totalDoctors: 18,
-    activeAlerts: 12,
-    criticalAlerts: 3,
-    totalAppointments: 156,
-    monthlyGrowth: 12.5,
-  };
+  const [stats, setStats] = useState<DashboardStats>({
+    totalPatients: 0,
+    totalDoctors: 0,
+    activeAlerts: 0,
+    criticalAlerts: 0,
+    totalAppointments: 0,
+    monthlyGrowth: 0,
+  });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchStats = async () => {
+      try {
+        setLoading(true);
+        const response = await fetch('http://localhost:8082/api/dashboard/stats');
+        if (!response.ok) {
+          throw new Error('Erreur lors du chargement des statistiques');
+        }
+        const data = await response.json();
+        setStats({
+          totalPatients: data.totalPatients || 0,
+          totalDoctors: data.totalDoctors || 0,
+          activeAlerts: data.activeAlerts || 0,
+          criticalAlerts: data.criticalAlerts || 0,
+          totalAppointments: data.totalAppointments || 0,
+          monthlyGrowth: data.monthlyGrowth || 0,
+        });
+        setError(null);
+      } catch (err) {
+        console.error('Error fetching dashboard stats:', err);
+        setError('Impossible de charger les statistiques');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchStats();
+    // Refresh every 30 seconds
+    const interval = setInterval(fetchStats, 30000);
+    return () => clearInterval(interval);
+  }, []);
 
   const recentActivity = [
     { type: 'patient', action: 'Nouveau patient enregistré', name: 'Sophie Martin', time: 'Il y a 5 min' },
@@ -18,12 +62,34 @@ export function AdminDashboard() {
     { type: 'patient', action: 'Profil mis à jour', name: 'Jean Lefebvre', time: 'Il y a 2h' },
   ];
 
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+        <span className="ml-2 text-slate-600">Chargement des statistiques...</span>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="text-center">
+          <AlertTriangle className="h-12 w-12 text-red-500 mx-auto mb-4" />
+          <p className="text-red-600">{error}</p>
+          <button
+            onClick={() => window.location.reload()}
+            className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+          >
+            Réessayer
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-3xl font-bold mb-2">Tableau de bord - MediCure Clinic</h2>
-        <p className="text-slate-600">Vue d'ensemble de la clinique</p>
-      </div>
 
       {/* Statistics Cards */}
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -116,13 +182,12 @@ export function AdminDashboard() {
                 className="flex items-center gap-4 p-4 border rounded-lg hover:bg-slate-50"
               >
                 <div
-                  className={`flex h-10 w-10 items-center justify-center rounded-lg ${
-                    activity.type === 'patient'
-                      ? 'bg-blue-100 text-blue-600'
-                      : activity.type === 'alert'
+                  className={`flex h-10 w-10 items-center justify-center rounded-lg ${activity.type === 'patient'
+                    ? 'bg-blue-100 text-blue-600'
+                    : activity.type === 'alert'
                       ? 'bg-red-100 text-red-600'
                       : 'bg-green-100 text-green-600'
-                  }`}
+                    }`}
                 >
                   {activity.type === 'patient' ? (
                     <Users className="h-5 w-5" />

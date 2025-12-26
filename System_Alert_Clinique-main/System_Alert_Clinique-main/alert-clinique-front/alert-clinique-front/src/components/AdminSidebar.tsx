@@ -40,7 +40,7 @@ export function AdminSidebar({
   ];
 
   return (
-    <aside className="w-64 border-r bg-slate-50 p-4">
+    <aside className="w-64 border-r bg-slate-50 p-4 sticky top-0 h-screen overflow-y-auto flex-shrink-0">
       <div className="mb-6 flex flex-col items-center">
         <Logo size="sm" showText={true} />
         <p className="text-xs text-slate-600 mt-2">Administration</p>

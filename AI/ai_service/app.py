@@ -362,12 +362,12 @@ if __name__ == '__main__':
     print("\n" + "="*70)
     print("DÉMARRAGE DU SERVICE IA")
     print("="*70)
-    print("Service disponible sur: http://localhost:5000")
+    print("Service disponible sur: http://localhost:5001")
     print("Endpoints:")
     print("  - GET  /health")
     print("  - POST /predict")
     print("  - POST /predict/batch")
     print("="*70 + "\n")
     
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    app.run(host='0.0.0.0', port=5001, debug=True)
 

@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:provider/provider.dart';
 import 'package:image_picker/image_picker.dart';
@@ -9,6 +11,7 @@ import '../providers/auth_provider.dart';
 import '../services/api_service.dart';
 import '../models/ai_prediction.dart';
 import '../models/alert.dart';
+import '../widgets/web_camera_dialog.dart';
 
 class PatientDashboardScreen extends StatefulWidget {
   const PatientDashboardScreen({super.key});
@@ -41,6 +44,7 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
 
   // Image capturée
   File? _capturedImage;
+  Uint8List? _capturedImageBytes; // For web
   final ImagePicker _imagePicker = ImagePicker();
 
   @override
@@ -1127,29 +1131,54 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
 
   Future<void> _capturePhoto() async {
     try {
-      final XFile? image = await _imagePicker.pickImage(
-        source: ImageSource.camera,
-        imageQuality: 90,
-        preferredCameraDevice: CameraDevice.front, // Caméra frontale pour le visage
-      );
+      if (kIsWeb) {
+        // On web, use the custom camera dialog for direct webcam access
+        final Uint8List? imageBytes = await showDialog<Uint8List>(
+          context: context,
+          barrierDismissible: false,
+          builder: (context) => const WebCameraDialog(),
+        );
 
-      if (image != null) {
-        setState(() {
-          _capturedImage = File(image.path);
-        });
+        if (imageBytes != null) {
+          setState(() {
+            _capturedImageBytes = imageBytes;
+            _capturedImage = null; // Clear file reference on web
+          });
 
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Photo de votre visage capturée avec succès !'),
-              backgroundColor: Colors.green,
-              duration: Duration(seconds: 2),
-            ),
-          );
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Photo de votre visage capturée avec succès !'),
+                backgroundColor: Colors.green,
+                duration: Duration(seconds: 2),
+              ),
+            );
+          }
         }
+      } else {
+        // On mobile, use image_picker
+        final XFile? image = await _imagePicker.pickImage(
+          source: ImageSource.camera,
+          imageQuality: 90,
+          preferredCameraDevice: CameraDevice.front,
+        );
 
-        // Ici, vous pouvez ajouter la logique pour envoyer la photo au backend
-        // await ApiService.uploadPatientPhoto(_patientId, _capturedImage!);
+        if (image != null) {
+          setState(() {
+            _capturedImage = File(image.path);
+            _capturedImageBytes = null;
+          });
+
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Photo de votre visage capturée avec succès !'),
+                backgroundColor: Colors.green,
+                duration: Duration(seconds: 2),
+              ),
+            );
+          }
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -1164,6 +1193,8 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
   }
 
   Widget _buildPhotoCaptureCard(BuildContext context, String Function(String) t) {
+    final bool hasImage = _capturedImage != null || _capturedImageBytes != null;
+    
     return Card(
       elevation: 2,
       shape: RoundedRectangleBorder(
@@ -1178,22 +1209,29 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
             borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
             child: Container(
               width: double.infinity,
-              height: _capturedImage != null ? 250 : 180,
+              height: hasImage ? 250 : 180,
               decoration: BoxDecoration(
                 color: Colors.blue.shade50,
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
               ),
-              child: _capturedImage != null
+              child: hasImage
                   ? Stack(
                       children: [
                         ClipRRect(
                           borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-                          child: Image.file(
-                            _capturedImage!,
-                            width: double.infinity,
-                            height: double.infinity,
-                            fit: BoxFit.cover,
-                          ),
+                          child: _capturedImageBytes != null
+                              ? Image.memory(
+                                  _capturedImageBytes!,
+                                  width: double.infinity,
+                                  height: double.infinity,
+                                  fit: BoxFit.cover,
+                                )
+                              : Image.file(
+                                  _capturedImage!,
+                                  width: double.infinity,
+                                  height: double.infinity,
+                                  fit: BoxFit.cover,
+                                ),
                         ),
                         // Overlay avec bouton pour reprendre
                         Positioned.fill(
@@ -1285,7 +1323,7 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    _capturedImage != null
+                    hasImage
                         ? 'Photo de votre visage capturée'
                         : 'Capturez une photo de votre visage pour votre profil',
                     style: TextStyle(
@@ -1294,13 +1332,14 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
                     ),
                   ),
                 ),
-                if (_capturedImage != null) ...[
+                if (hasImage) ...[
                   const SizedBox(width: 8),
                   IconButton(
                     icon: Icon(Icons.delete, color: Colors.red.shade600),
                     onPressed: () {
                       setState(() {
                         _capturedImage = null;
+                        _capturedImageBytes = null;
                       });
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(

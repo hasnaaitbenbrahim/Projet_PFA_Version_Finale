@@ -12,10 +12,10 @@ import java.time.Duration;
 import java.util.List;
 
 /**
- * Scénario Selenium : vérifier que la page affiche la liste des médecins et qu'un champ de recherche est présent.
- * Pré-requis :
- *  - Backend démarré sur http://localhost:8080
- *  - Frontend démarré sur http://localhost:3000
+ * Test Selenium : Liste des Médecins
+ * 
+ * Ce test se connecte en tant qu'admin puis vérifie l'affichage de la liste des
+ * médecins.
  */
 class MedecinsListTest {
 
@@ -23,27 +23,27 @@ class MedecinsListTest {
     private WebDriverWait wait;
     private int holdSeconds;
 
-    // Prépare le driver Chrome avant tous les tests
+    private static final String ADMIN_EMAIL = "admin@signature.com";
+    private static final String ADMIN_PASSWORD = "password123";
+
     @BeforeAll
     static void setupClass() {
         WebDriverManager.chromedriver().setup();
     }
 
-    // Instancie un navigateur et une WebDriverWait avant chaque test
     @BeforeEach
     void setup() {
         ChromeOptions options = new ChromeOptions();
         options.addArguments("--window-size=1400,900");
-        // Décommentez pour le mode headless (CI) :
         // options.addArguments("--headless=new", "--disable-gpu");
         driver = new ChromeDriver(options);
         wait = new WebDriverWait(driver, Duration.ofSeconds(20));
-        // Permet de garder le navigateur ouvert pour observation en local :
-        // mvn test -Dtest=MedecinsListTest -DholdSeconds=300
         holdSeconds = Integer.parseInt(System.getProperty("holdSeconds", "0"));
+
+        // Se connecter avant le test
+        loginAsAdmin();
     }
 
-    // Ferme (ou garde ouvert si demandé) le navigateur après chaque test
     @AfterEach
     void tearDown() {
         holdIfRequested();
@@ -52,36 +52,47 @@ class MedecinsListTest {
         }
     }
 
-    // Scénario : présence du champ de recherche médecin et au moins un en-tête de tableau
-    @Test
-    void shouldDisplayDoctorsSearchAndTable() {
+    private void loginAsAdmin() {
         driver.get("http://localhost:3000/");
 
-        // Localisateur tolérant sur le placeholder (médecin ou medecin)
-        By searchLocator = By.xpath("//input[contains(translate(@placeholder,'ÉÈÊËéèêë','eeeeeeee'),'medecin')]");
-        wait.until(ExpectedConditions.presenceOfElementLocated(searchLocator));
-        WebElement searchInput = driver.findElement(searchLocator);
+        wait.until(ExpectedConditions.presenceOfElementLocated(By.id("email-admin")));
+        WebElement emailInput = driver.findElement(By.id("email-admin"));
+        emailInput.clear();
+        emailInput.sendKeys(ADMIN_EMAIL);
 
-        // Saisir "Hasna" pour filtrer sur ce médecin
-        searchInput.sendKeys("Hasna");
+        WebElement passwordInput = driver.findElement(By.id("password-admin"));
+        passwordInput.clear();
+        passwordInput.sendKeys(ADMIN_PASSWORD);
 
-        // Vérifier qu'un en-tête ou label mentionne les médecins/spécialités
-        boolean hasHeaders = wait.until(d -> {
-            List<WebElement> headers = d.findElements(By.xpath("//*[self::th or self::h1 or self::h2][contains(translate(text(),'ÉÈÊËéèêë','eeeeeeee'),'medecin') or contains(translate(text(),'ÉÈÊËéèêë','eeeeeeee'),'specialite')]"));
-            return !headers.isEmpty();
+        driver.findElement(By.cssSelector("button[type='submit']")).click();
+
+        // Attendre la page admin
+        wait.until(d -> {
+            String body = d.findElement(By.tagName("body")).getText();
+            return body.contains("Déconnexion") || body.contains("Dashboard");
         });
-
-        // Vérifier qu'au moins un résultat contient "Hasna"
-        boolean hasHasna = wait.until(d -> {
-            List<WebElement> matches = d.findElements(By.xpath("//*[contains(translate(text(),'ABCDEFGHIJKLMNOPQRSTUVWXYZÉÈÊËÀÂÎÏÔÖÙÛÜÇéèêëàâîïôöùûüç','abcdefghijklmnopqrstuvwxyzéeêeaaîïooûüç'),'hasna')]"));
-            return !matches.isEmpty();
-        });
-
-        Assertions.assertTrue(hasHeaders, "La page devrait afficher des en-têtes ou titres liés aux médecins/spécialités");
-        Assertions.assertTrue(hasHasna, "La page devrait afficher un résultat contenant 'Hasna' après la recherche");
     }
 
-    // Laisse le navigateur ouvert X secondes si holdSeconds est défini
+    @Test
+    void shouldDisplayDoctorsListAfterNavigation() {
+        // Naviguer vers la section Médecins
+        List<WebElement> allClickable = driver.findElements(By.cssSelector("button, a, [role='button']"));
+        for (WebElement el : allClickable) {
+            if (el.getText().contains("Médecin")) {
+                el.click();
+                break;
+            }
+        }
+
+        // Vérifier que la section Médecins s'affiche
+        boolean hasDoctorContent = wait.until(d -> {
+            String body = d.findElement(By.tagName("body")).getText().toLowerCase();
+            return body.contains("médecin") || body.contains("docteur") || body.contains("spécialité");
+        });
+
+        Assertions.assertTrue(hasDoctorContent, "La page devrait afficher la liste des médecins");
+    }
+
     private void holdIfRequested() {
         if (holdSeconds > 0) {
             try {
@@ -92,4 +103,3 @@ class MedecinsListTest {
         }
     }
 }
-

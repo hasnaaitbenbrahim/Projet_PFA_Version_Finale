@@ -1,6 +1,7 @@
 package com.example.alertsystem.entities;
 
 import jakarta.persistence.*;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.util.List;
 
 @Entity
@@ -22,6 +23,7 @@ public class Medecin {
     @Column(nullable = false)
     private String phone;
 
+    @JsonIgnore
     @OneToMany(mappedBy = "medecin", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Alerte> alertes;
 
@@ -29,27 +31,63 @@ public class Medecin {
     private String password;
 
     // Constructeurs
-    public Medecin() {}
+    public Medecin() {
+    }
 
     // Getters & Setters
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
+    public Long getId() {
+        return id;
+    }
 
-    public String getNom() { return nom; }
-    public void setNom(String nom) { this.nom = nom; }
+    public void setId(Long id) {
+        this.id = id;
+    }
 
-    public String getSpecialite() { return specialite; }
-    public void setSpecialite(String specialite) { this.specialite = specialite; }
+    public String getNom() {
+        return nom;
+    }
 
-    public String getEmail() { return email; }
-    public void setEmail(String email) { this.email = email; }
+    public void setNom(String nom) {
+        this.nom = nom;
+    }
 
-    public String getPhone() { return phone; }
-    public void setPhone(String phone) { this.phone = phone; }
+    public String getSpecialite() {
+        return specialite;
+    }
 
-    public List<Alerte> getAlertes() { return alertes; }
-    public void setAlertes(List<Alerte> alertes) { this.alertes = alertes; }
+    public void setSpecialite(String specialite) {
+        this.specialite = specialite;
+    }
 
-    public String getPassword() { return password; }
-    public void setPassword(String password) { this.password = password; }
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
+    public String getPhone() {
+        return phone;
+    }
+
+    public void setPhone(String phone) {
+        this.phone = phone;
+    }
+
+    public List<Alerte> getAlertes() {
+        return alertes;
+    }
+
+    public void setAlertes(List<Alerte> alertes) {
+        this.alertes = alertes;
+    }
+
+    public String getPassword() {
+        return password;
+    }
+
+    public void setPassword(String password) {
+        this.password = password;
+    }
 }

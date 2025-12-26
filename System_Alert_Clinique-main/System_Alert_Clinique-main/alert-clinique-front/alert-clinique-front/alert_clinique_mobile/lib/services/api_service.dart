@@ -21,9 +21,9 @@ class ApiService {
   // URL du service IA
   static String get aiServiceUrl {
     if (kIsWeb) {
-      return 'http://localhost:5000';
+      return 'http://localhost:5001';
     } else {
-      return 'http://localhost:5000';
+      return 'http://localhost:5001';
     }
   }
 

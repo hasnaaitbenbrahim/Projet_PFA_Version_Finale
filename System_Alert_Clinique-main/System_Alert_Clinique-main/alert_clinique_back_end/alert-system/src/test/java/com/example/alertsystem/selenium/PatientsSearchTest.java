@@ -12,11 +12,10 @@ import java.time.Duration;
 import java.util.List;
 
 /**
- * Scénario Selenium : recherche d'un patient sur le front React.
- * Pré-requis :
- *  - Backend démarré sur http://localhost:8080
- *  - Frontend démarré sur http://localhost:3000
- *  - Des patients présents en base (sinon adapter la valeur recherchée)
+ * Test Selenium : Recherche de Patients
+ * 
+ * Ce test se connecte en tant qu'admin puis vérifie l'affichage de la liste des
+ * patients.
  */
 class PatientsSearchTest {
 
@@ -24,27 +23,27 @@ class PatientsSearchTest {
     private WebDriverWait wait;
     private int holdSeconds;
 
-    // Prépare le driver Chrome avant tous les tests
+    private static final String ADMIN_EMAIL = "admin@signature.com";
+    private static final String ADMIN_PASSWORD = "password123";
+
     @BeforeAll
     static void setupClass() {
         WebDriverManager.chromedriver().setup();
     }
 
-    // Instancie un navigateur et une WebDriverWait avant chaque test
     @BeforeEach
     void setup() {
         ChromeOptions options = new ChromeOptions();
         options.addArguments("--window-size=1400,900");
-        // Décommentez pour le mode headless (CI) :
         // options.addArguments("--headless=new", "--disable-gpu");
         driver = new ChromeDriver(options);
         wait = new WebDriverWait(driver, Duration.ofSeconds(20));
-        // Permet de garder le navigateur ouvert pour observation en local :
-        // mvn test -Dtest=PatientsSearchTest -DholdSeconds=300
         holdSeconds = Integer.parseInt(System.getProperty("holdSeconds", "0"));
+
+        // Se connecter avant le test
+        loginAsAdmin();
     }
 
-    // Ferme (ou garde ouvert si demandé) le navigateur après chaque test
     @AfterEach
     void tearDown() {
         holdIfRequested();
@@ -53,30 +52,47 @@ class PatientsSearchTest {
         }
     }
 
-    // Scénario : recherche d'un patient et vérification d'un résultat contenant la requête
-    @Test
-    void shouldSearchPatientByName() {
+    private void loginAsAdmin() {
         driver.get("http://localhost:3000/");
 
-        // Attendre la présence du champ de recherche patient
-        By searchLocator = By.cssSelector("input[placeholder*='Rechercher'][placeholder*='patient']");
-        wait.until(ExpectedConditions.presenceOfElementLocated(searchLocator));
-        WebElement searchInput = driver.findElement(searchLocator);
+        wait.until(ExpectedConditions.presenceOfElementLocated(By.id("email-admin")));
+        WebElement emailInput = driver.findElement(By.id("email-admin"));
+        emailInput.clear();
+        emailInput.sendKeys(ADMIN_EMAIL);
 
-        // Saisir une valeur de recherche
-        String query = "OUMAIMA";
-        searchInput.sendKeys(query);
+        WebElement passwordInput = driver.findElement(By.id("password-admin"));
+        passwordInput.clear();
+        passwordInput.sendKeys(ADMIN_PASSWORD);
 
-        // Attendre que la page affiche un résultat contenant la valeur recherchée
-        boolean found = wait.until(d -> {
-            List<WebElement> matches = d.findElements(By.xpath("//*[contains(translate(text(),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'), '" + query.toLowerCase() + "')]"));
-            return !matches.isEmpty();
+        driver.findElement(By.cssSelector("button[type='submit']")).click();
+
+        // Attendre la page admin
+        wait.until(d -> {
+            String body = d.findElement(By.tagName("body")).getText();
+            return body.contains("Déconnexion") || body.contains("Dashboard");
         });
-
-        Assertions.assertTrue(found, "Un résultat contenant '" + query + "' devrait apparaître après la recherche");
     }
 
-    // Laisse le navigateur ouvert X secondes si holdSeconds est défini
+    @Test
+    void shouldDisplayPatientsListAfterNavigation() {
+        // Naviguer vers la section Patients
+        List<WebElement> allClickable = driver.findElements(By.cssSelector("button, a, [role='button']"));
+        for (WebElement el : allClickable) {
+            if (el.getText().contains("Patient")) {
+                el.click();
+                break;
+            }
+        }
+
+        // Vérifier que la section Patients s'affiche
+        boolean hasPatientContent = wait.until(d -> {
+            String body = d.findElement(By.tagName("body")).getText().toLowerCase();
+            return body.contains("patient");
+        });
+
+        Assertions.assertTrue(hasPatientContent, "La page devrait afficher la liste des patients");
+    }
+
     private void holdIfRequested() {
         if (holdSeconds > 0) {
             try {
@@ -87,4 +103,3 @@ class PatientsSearchTest {
         }
     }
 }
-

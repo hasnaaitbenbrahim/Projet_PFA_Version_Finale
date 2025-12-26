@@ -55,37 +55,31 @@ function AppContent() {
     };
 
     return (
-      <div className="min-h-screen bg-slate-100">
-        <div className="flex">
-          <AdminSidebar
-            activeView={activeView}
-            onViewChange={setActiveView}
-          />
-          <main className="flex-1 p-6">
-            <div className="mx-auto max-w-7xl">
-              <div className="mb-6 flex items-center justify-between">
-                <div>
-                  <h1 className="text-2xl font-bold">MediCure Clinic - Administration</h1>
-                  <p className="text-slate-600">Gestion de la clinique</p>
-                </div>
-                <div className="flex items-center gap-4">
-                  <span className="text-sm text-slate-600">
-                    {user?.name || 'Administrateur'}
-                  </span>
-                  <button
-                    onClick={() => {
-                      logout();
-                    }}
-                    className="text-sm text-red-600 hover:text-red-700"
-                  >
-                    Déconnexion
-                  </button>
-                </div>
+      <div className="min-h-screen bg-slate-100 flex">
+        <AdminSidebar
+          activeView={activeView}
+          onViewChange={setActiveView}
+        />
+        <main className="flex-1 p-6 overflow-auto">
+          <div className="mx-auto max-w-7xl">
+            <div className="flex items-center justify-end">
+              <div className="flex items-center gap-4">
+                <span className="text-sm text-slate-600">
+                  {user?.name || 'Administrateur'}
+                </span>
+                <button
+                  onClick={() => {
+                    logout();
+                  }}
+                  className="text-sm text-red-600 hover:text-red-700"
+                >
+                  Déconnexion
+                </button>
               </div>
-              {renderAdminContent()}
             </div>
-          </main>
-        </div>
+            {renderAdminContent()}
+          </div>
+        </main>
         <Toaster position="top-right" />
       </div>
     );

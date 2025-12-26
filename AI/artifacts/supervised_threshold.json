@@ -1,0 +1,20 @@
+{
+  "tau": 0.6617271818576792,
+  "val_report": {
+    "tau": 0.6617271818576792,
+    "accuracy": 0.9557291666666666,
+    "balanced_accuracy": 0.8708552920509443,
+    "precision": 0.908675799086758,
+    "recall": 0.7537878787878788,
+    "f1": 0.8240165631469979
+  },
+  "params": {
+    "learning_rate": 0.1,
+    "max_depth": 10,
+    "max_iter": 400
+  },
+  "target_accuracy": null,
+  "target_accuracy_tolerance": 0.005,
+  "recall_min": 0.25,
+  "class_weight": "balanced"
+}
